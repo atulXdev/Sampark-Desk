@@ -84,6 +84,39 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
     throw new Error('WhatsApp not configured for this account')
   }
 
+  if (config.provider === 'unofficial') {
+    const waMessageId = `unofficial_bot_${Date.now()}`
+    const content_type = input.kind === 'template' ? 'template' : 'text'
+    const content_text = input.kind === 'text' ? input.text : null
+    const template_name = input.kind === 'template' ? input.templateName : null
+
+    const { error: msgErr } = await db.from('messages').insert({
+      conversation_id: input.conversationId,
+      sender_type: 'bot',
+      content_type,
+      content_text,
+      template_name,
+      message_id: waMessageId,
+      status: 'sending', // 'sending' triggers whatsapp-service
+    })
+
+    if (msgErr) {
+      throw new Error(`Failed to insert unofficial bot message: ${msgErr.message}`)
+    }
+
+    await db
+      .from('conversations')
+      .update({
+        last_message_text:
+          input.kind === 'template' ? `[template:${input.templateName}]` : input.text,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.conversationId)
+
+    return { whatsapp_message_id: waMessageId }
+  }
+
   const accessToken = decrypt(config.access_token)
 
   const attempt = async (phone: string): Promise<string> => {

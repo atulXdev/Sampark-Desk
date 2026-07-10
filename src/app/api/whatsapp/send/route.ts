@@ -114,6 +114,48 @@ export async function POST(request: Request) {
       )
     }
 
+    if (config.provider === 'unofficial') {
+      // ----------------------------------------------------
+      // UNOFFICIAL API: Hand off to the Node.js Microservice
+      // ----------------------------------------------------
+      const { data: messageRecord, error: msgError } = await supabase
+        .from('messages')
+        .insert({
+          conversation_id,
+          sender_type: 'agent',
+          content_type: message_type,
+          content_text: content_text || null,
+          media_url: media_url || null,
+          template_name: template_name || null,
+          message_id: `unofficial_${Date.now()}`,
+          status: 'sending',
+        })
+        .select()
+        .single()
+
+      if (msgError) {
+        return NextResponse.json(
+          { error: `Failed to save message to DB: ${msgError.message}` },
+          { status: 500 }
+        )
+      }
+
+      await supabase
+        .from('conversations')
+        .update({
+          last_message_text: content_text || `[${message_type}]`,
+          last_message_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', conversation_id)
+
+      return NextResponse.json({
+        success: true,
+        message_id: messageRecord.id,
+        whatsapp_message_id: messageRecord.message_id,
+      })
+    }
+
     const accessToken = decrypt(config.access_token)
 
     // Self-heal legacy CBC-encrypted tokens. Fire-and-forget: we

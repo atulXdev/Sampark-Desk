@@ -10,10 +10,10 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "wacrm",
-    template: "%s — wacrm",
+    default: "Sampark Desk",
+    template: "%s — Sampark Desk",
   },
-  description: "Self-hostable CRM template for WhatsApp.",
+  description: "Premium WhatsApp CRM for Indian Businesses.",
   robots: {
     index: false,
     follow: false,

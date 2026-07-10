@@ -31,7 +31,7 @@ export async function GET() {
 
     const { data: config, error: configError } = await supabase
       .from('whatsapp_config')
-      .select('phone_number_id, access_token, status')
+      .select('phone_number_id, access_token, status, provider')
       .eq('user_id', user.id)
       .maybeSingle()
 
@@ -52,6 +52,14 @@ export async function GET() {
         },
         { status: 200 }
       )
+    }
+
+    if (config.provider === 'unofficial') {
+      return NextResponse.json({ 
+        connected: config.status === 'connected', 
+        provider: 'unofficial',
+        status: config.status,
+      }, { status: 200 })
     }
 
     // Try to decrypt the stored token with the current ENCRYPTION_KEY.
@@ -121,7 +129,28 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { phone_number_id, waba_id, access_token, verify_token } = body
+    const { provider, phone_number_id, waba_id, access_token, verify_token } = body
+
+    if (provider === 'unofficial') {
+      const upsertData = {
+        user_id: user.id,
+        provider: 'unofficial',
+        status: 'initializing',
+        phone_number_id: null,
+        waba_id: null,
+        access_token: null,
+        verify_token: null,
+        updated_at: new Date().toISOString()
+      };
+      
+      const { data: existing } = await supabase.from('whatsapp_config').select('id').eq('user_id', user.id).maybeSingle();
+      if (existing) {
+        await supabase.from('whatsapp_config').update(upsertData).eq('user_id', user.id);
+      } else {
+        await supabase.from('whatsapp_config').insert(upsertData);
+      }
+      return NextResponse.json({ success: true, provider: 'unofficial' });
+    }
 
     if (!access_token || !phone_number_id) {
       return NextResponse.json(
@@ -180,6 +209,7 @@ export async function POST(request: Request) {
           access_token: encryptedAccessToken,
           verify_token: encryptedVerifyToken,
           status: 'connected',
+          provider: 'meta',
           connected_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
@@ -202,6 +232,7 @@ export async function POST(request: Request) {
           access_token: encryptedAccessToken,
           verify_token: encryptedVerifyToken,
           status: 'connected',
+          provider: 'meta',
           connected_at: new Date().toISOString(),
         })
 

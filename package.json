@@ -1,8 +1,8 @@
 {
-  "name": "wacrm",
+  "name": "sampark-desk",
   "version": "0.1.0",
   "private": true,
-  "description": "Self-hostable CRM template for WhatsApp built on Next.js and Supabase — shared inbox, contacts, sales pipelines, broadcasts, and no-code automations.",
+  "description": "Premium WhatsApp CRM tailored for Indian Businesses — shared inbox, contacts, sales pipelines, broadcasts, and no-code automations.",
   "license": "MIT",
   "author": "Arnas Donauskas",
   "homepage": "https://github.com/ArnasDon/wacrm",
@@ -22,7 +22,7 @@
     "automation",
     "broadcast",
     "self-hosted",
-    "template"
+    "sampark-desk"
   ],
   "engines": {
     "node": ">=20.0.0"

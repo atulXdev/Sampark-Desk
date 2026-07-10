@@ -95,11 +95,13 @@ export interface Message {
 export interface WhatsAppConfig {
   id: string;
   user_id: string;
-  phone_number_id: string;
-  waba_id?: string;
-  access_token: string;
-  verify_token?: string;
-  status: 'connected' | 'disconnected';
+  phone_number_id?: string | null;
+  waba_id?: string | null;
+  access_token?: string | null;
+  verify_token?: string | null;
+  provider: 'meta' | 'unofficial';
+  qr_code?: string | null;
+  status: 'connected' | 'disconnected' | 'qr_ready' | 'initializing' | 'error';
   connected_at?: string;
 }
 
